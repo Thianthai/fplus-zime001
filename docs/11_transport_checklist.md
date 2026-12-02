@@ -6,6 +6,12 @@ Tenant ต้นทาง: **IA5/080** (developer extensibility: ADT) · **IA5/1
 
 ---
 
+## ⚠️ Transport รอบ R-19 (`1ad920a` · 2026-12-02)
+
+- **maintain `REF_DOC_TYPE_PO` และ `REF_DOC_TYPE_PP` ที่ปลายทางก่อนหรือพร้อม import** ไม่งั้น MIGO (CASE_B) และ VL32 (CASE_C) หยุดสร้างเลข batch
+- transport เฉพาะ `CLAS ZCL_ZIME001` · Custom Logic ไม่เปลี่ยน
+- หลัง import และทดสอบผ่าน: ลบแถว `REF_DOC_TYPE` เดิม
+
 ## ⚠️ Transport รอบ R-18 (`a1a5234` · 2026-11-25)
 
 - **maintain `PO_DOCTYPE` 4 แถว (ZP11 · ZP12 · ZP13 · ZP23) ที่ระบบปลายทางก่อนหรือพร้อม import** ไม่งั้น VL32 Batch Creation และการ validate หยุดทำงานทันที
@@ -87,8 +93,8 @@ Custom Logic เรียก `ZCL_ZIME001` และ `ZCL_ZIME001` เรีย�
 | `PO_DOCTYPE` | | 3 | I | EQ | ZP13 |
 | `PO_DOCTYPE` | | 4 | I | EQ | ZP23 |
 | `PRODUCTION_ORDER_TYPE` | | 1 | I | EQ | ZFG |
-| `REF_DOC_TYPE` | | 1 | I | EQ | B |
-| `REF_DOC_TYPE` | | 2 | I | EQ | F |
+| `REF_DOC_TYPE_PO` | | 1 | I | EQ | F (ตามฟังก์ชันนอล · ดู `01_design.md`) |
+| `REF_DOC_TYPE_PP` | | 1 | I | EQ | B (ตามฟังก์ชันนอล · ดู `01_design.md`) |
 | `SLOC_EWM` | | 1 | I | EQ | 1000 |
 
 - ไม่มี parameter -> case / การเช็คนั้นไม่ทำงาน (ระบบทำงานแบบ standard โดยไม่มี error เตือน)

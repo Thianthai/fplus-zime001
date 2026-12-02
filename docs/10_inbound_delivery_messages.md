@@ -50,7 +50,7 @@
 - ถ้าอ้างอิง PO: PO type อยู่ใน constant parameter `PO_DOCTYPE` (ตอนนี้ ZP11 · ZP12 · ZP13 · ZP23 · R-18) · ไม่อ้างอิง PO (เช่น production order) ตรวจตามปกติ
 - ไม่มี inbound delivery
 - movement type อยู่ใน constant parameter `MOVEMENT_TYPE` / `GOODS_RECEIPT` (ตอนนี้ 101)
-- reference document type อยู่ใน constant parameter `REF_DOC_TYPE` (ตอนนี้ B = purchase order · F = production order)
+- reference document type อยู่ใน constant parameter `REF_DOC_TYPE_PO` เท่านั้น (R-19 · ไม่ใช้ `REF_DOC_TYPE_PP` ในการตรวจ) · ค่าตอนนี้ดู `01_design.md`
 - material เป็น batch managed
 
 BAdI นี้ถูกเรียกตอน **Post Goods Receipt ใน VL32** ด้วย (ไม่ได้ส่งเลข inbound delivery มา) -> inbound delivery ที่ไม่ใช่ PO STO ก็ถูกตรวจตอน PGR
