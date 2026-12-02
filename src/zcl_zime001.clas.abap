@@ -125,11 +125,12 @@ CLASS zcl_zime001 DEFINITION
         "! App: Goods Receipt (MIGO) action Goods Receipt คู่กับ reference document Order
         "! ต้องมี movement type และไม่มี inbound delivery
         "! movement type ต้องอยู่ใน constant parameter MOVEMENT_TYPE ของ GOODS_RECEIPT
-        "! ประเภทเอกสารอ้างอิงต้องอยู่ใน constant parameter REF_DOC_TYPE
+        "! ประเภทเอกสารอ้างอิงต้องอยู่ใน constant parameter REF_DOC_TYPE_PO หรือ REF_DOC_TYPE_PP
         "! material ต้องเปิดใช้ batch management ใน I_Product-IsBatchManagementRequired
         "! BAdI ถูกเรียกตอน Check และใช้เลขเดิมตอน Post
         "! YYMMDD มาจาก posting date ที่ BAdI MMIM_CREATE_GM_POSTING_DATE ส่งมาก่อนจองเลข batch
         "! validate เลข batch กับ posting date ด้วย check_goods_receipt_item ตอน Check และ Post
+        "! การ validate ใช้เฉพาะประเภทเอกสารอ้างอิงใน constant parameter REF_DOC_TYPE_PO
         "! PO type ที่ไม่อยู่ใน constant parameter PO_DOCTYPE ยังสร้างเลข batch แต่ไม่ validate
         "! GR จาก App อื่นที่ส่งค่าเหมือนกันจะเข้า case นี้ด้วย
         b TYPE ty_case VALUE 'CASE_B',
@@ -138,7 +139,7 @@ CLASS zcl_zime001 DEFINITION
         "! Create Inbound Delivery (VL31) ไม่ replace เลข batch เพราะ delivery ยังเป็นเลขชั่วคราว
         "! ต้องมี inbound delivery และ purchase order
         "! delivery type ต้องอยู่ใน constant parameter INBOUND_DOCTYPE
-        "! ประเภทเอกสารอ้างอิงต้องอยู่ใน constant parameter REF_DOC_TYPE
+        "! ประเภทเอกสารอ้างอิงต้องอยู่ใน constant parameter REF_DOC_TYPE_PO หรือ REF_DOC_TYPE_PP
         "! PO type ต้องอยู่ใน constant parameter PO_DOCTYPE
         "! material ต้องเปิดใช้ batch management ใน I_Product-IsBatchManagementRequired
         "! material เดียวกันใน delivery เดียวกันได้ batch เดียวกับ item แรก
@@ -253,6 +254,9 @@ CLASS zcl_zime001 DEFINITION
       "! range ของ order type จาก constant parameter
       tt_order_type_range TYPE RANGE OF ty_order_type,
 
+      "! range ของประเภทเอกสารอ้างอิงจาก constant parameter
+      tt_ref_doc_type_range TYPE RANGE OF ty_ref_doc_type,
+
       "! plant ของ item ใน delivery
       ty_plant            TYPE c LENGTH 4,
       "! storage location ของ item ใน delivery
@@ -308,8 +312,10 @@ CLASS zcl_zime001 DEFINITION
         production_order_type TYPE ztbc_param-param_name VALUE 'PRODUCTION_ORDER_TYPE',
         "! movement type ที่ต้องสร้างเลข batch
         movement_type         TYPE ztbc_param-param_name VALUE 'MOVEMENT_TYPE',
-        "! ประเภทเอกสารอ้างอิงที่ต้องสร้างเลข batch
-        ref_doc_type          TYPE ztbc_param-param_name VALUE 'REF_DOC_TYPE',
+        "! ประเภทเอกสารอ้างอิงของ purchase order
+        ref_doc_type_po       TYPE ztbc_param-param_name VALUE 'REF_DOC_TYPE_PO',
+        "! ประเภทเอกสารอ้างอิงของ production order
+        ref_doc_type_pp       TYPE ztbc_param-param_name VALUE 'REF_DOC_TYPE_PP',
         "! PO type ที่ต้องสร้างเลข batch และ validate ของ inbound delivery
         po_doctype            TYPE ztbc_param-param_name VALUE 'PO_DOCTYPE',
         "! plant ที่ใช้ EWM
@@ -499,17 +505,30 @@ CLASS zcl_zime001 DEFINITION
     "! ไม่มี inbound delivery
     "! movement type และประเภทเอกสารอ้างอิงอยู่ใน constant parameter
     "! material เปิดใช้ batch management
-    "! @parameter iv_movement_type | movement type
-    "! @parameter iv_ref_doc_type  | ประเภทเอกสารที่ goods movement อ้างอิง
-    "! @parameter iv_delivery      | เลข inbound delivery
-    "! @parameter iv_material      | material
-    "! @parameter rv_relevant      | abap_true เมื่อเข้าเงื่อนไข
+    "! @parameter iv_movement_type         | movement type
+    "! @parameter iv_ref_doc_type          | ประเภทเอกสารที่ goods movement อ้างอิง
+    "! @parameter iv_delivery              | เลข inbound delivery
+    "! @parameter iv_material              | material
+    "! @parameter iv_with_production_order | abap_true ใช้ทั้ง REF_DOC_TYPE_PO และ REF_DOC_TYPE_PP
+    "!                                       abap_false ใช้แค่ REF_DOC_TYPE_PO
+    "! @parameter rv_relevant              | abap_true เมื่อเข้าเงื่อนไข
     CLASS-METHODS is_case_b_relevant
-      IMPORTING iv_movement_type   TYPE ty_movement_type
-                iv_ref_doc_type    TYPE ty_ref_doc_type
-                iv_delivery        TYPE ty_matdoc_item-deliverydocument
-                iv_material        TYPE matnr
-      RETURNING VALUE(rv_relevant) TYPE abap_boolean.
+      IMPORTING iv_movement_type         TYPE ty_movement_type
+                iv_ref_doc_type          TYPE ty_ref_doc_type
+                iv_delivery              TYPE ty_matdoc_item-deliverydocument
+                iv_material              TYPE matnr
+                iv_with_production_order TYPE abap_boolean
+      RETURNING VALUE(rv_relevant)       TYPE abap_boolean.
+
+    "! range ของประเภทเอกสารอ้างอิงจาก constant parameter
+    "! อ่าน REF_DOC_TYPE_PO เสมอ และอ่าน REF_DOC_TYPE_PP เมื่อสั่ง
+    "! ไม่เจอ parameter ตัวไหน ตัวนั้นไม่ถูกรวมใน range
+    "! ไม่เจอทั้งหมดจะได้ range ว่าง ผู้เรียกต้องถือว่าไม่เข้าเงื่อนไข
+    "! @parameter iv_with_production_order | abap_true อ่าน REF_DOC_TYPE_PP ด้วย
+    "! @parameter rt_ref_doc_type          | range ของประเภทเอกสารอ้างอิง
+    CLASS-METHODS get_ref_doc_types
+      IMPORTING iv_with_production_order TYPE abap_boolean
+      RETURNING VALUE(rt_ref_doc_type)   TYPE tt_ref_doc_type_range.
 
     "! validate เลข batch ของ goods receipt กับ posting date โดยไม่อ่าน DB
     "! แยกออกมาไว้ให้ test ส่งค่าเองได้
@@ -760,10 +779,12 @@ CLASS ZCL_ZIME001 IMPLEMENTATION.
 
   METHOD get_batch_case_b.
 
-    IF is_case_b_relevant( iv_movement_type = is_batch_allocation-goodsmovementtype
-                           iv_ref_doc_type  = is_batch_allocation-goodsmovementrefdoctype
-                           iv_delivery      = is_batch_allocation-deliverydocument
-                           iv_material      = is_batch_allocation-material ) = abap_false.
+    " สร้างเลข batch ให้ทั้ง goods receipt อ้างอิง purchase order และ production order
+    IF is_case_b_relevant( iv_movement_type         = is_batch_allocation-goodsmovementtype
+                           iv_ref_doc_type          = is_batch_allocation-goodsmovementrefdoctype
+                           iv_delivery              = is_batch_allocation-deliverydocument
+                           iv_material              = is_batch_allocation-material
+                           iv_with_production_order = abap_true ) = abap_false.
       RETURN.
     ENDIF.
 
@@ -778,7 +799,7 @@ CLASS ZCL_ZIME001 IMPLEMENTATION.
 
   METHOD get_batch_case_c.
 
-    DATA lr_ref_doc_type  TYPE RANGE OF ty_ref_doc_type.
+    DATA lr_ref_doc_type  TYPE tt_ref_doc_type_range.
     DATA lr_po_type       TYPE RANGE OF ty_po_type.
 
     " ต้องเป็น inbound delivery ที่อ้างอิง purchase order
@@ -793,26 +814,27 @@ CLASS ZCL_ZIME001 IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " ประเภทเอกสารอ้างอิงและ PO type ต้องผ่าน constant parameter
+    " ประเภทเอกสารอ้างอิงต้องอยู่ใน REF_DOC_TYPE_PO หรือ REF_DOC_TYPE_PP
+    " ไม่เจอทั้งสอง parameter -> ไม่สร้างเลข batch
+    lr_ref_doc_type = get_ref_doc_types( abap_true ).
+
+    IF lr_ref_doc_type IS INITIAL
+    OR is_batch_allocation-goodsmovementrefdoctype NOT IN lr_ref_doc_type.
+      RETURN.
+    ENDIF.
+
+    " PO type ต้องผ่าน constant parameter
     " ไม่เจอ parameter -> ไม่สร้างเลข batch
     DATA(lo_param) = zcl_param=>create_instance( iv_company_code = ''
                                                  iv_module_id    = gc_param-module_id ).
 
     TRY.
         lo_param->get_range( EXPORTING iv_app_id     = gc_param-app_id
-                                       iv_param_name = gc_param-ref_doc_type
-                             IMPORTING et_range      = lr_ref_doc_type ).
-
-        lo_param->get_range( EXPORTING iv_app_id     = gc_param-app_id
                                        iv_param_name = gc_param-po_doctype
                              IMPORTING et_range      = lr_po_type ).
       CATCH zcx_param.
         RETURN.
     ENDTRY.
-
-    IF is_batch_allocation-goodsmovementrefdoctype NOT IN lr_ref_doc_type.
-      RETURN.
-    ENDIF.
 
     " BAdI ไม่ส่ง PO type มา จึงอ่านจาก purchase order เอง
     " PO type ไม่อยู่ใน constant parameter -> ไม่สร้างเลข batch
@@ -1138,10 +1160,12 @@ CLASS ZCL_ZIME001 IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    IF is_case_b_relevant( iv_movement_type = is_item-goodsmovementtype
-                           iv_ref_doc_type  = is_item-goodsmovementrefdoctype
-                           iv_delivery      = is_item-deliverydocument
-                           iv_material      = is_item-material ) = abap_false.
+    " validate เฉพาะประเภทเอกสารอ้างอิงใน REF_DOC_TYPE_PO
+    IF is_case_b_relevant( iv_movement_type         = is_item-goodsmovementtype
+                           iv_ref_doc_type          = is_item-goodsmovementrefdoctype
+                           iv_delivery              = is_item-deliverydocument
+                           iv_material              = is_item-material
+                           iv_with_production_order = abap_false ) = abap_false.
       RETURN.
     ENDIF.
 
@@ -1191,7 +1215,7 @@ CLASS ZCL_ZIME001 IMPLEMENTATION.
   METHOD is_case_b_relevant.
 
     DATA lr_movement_type TYPE RANGE OF ty_movement_type.
-    DATA lr_ref_doc_type  TYPE RANGE OF ty_ref_doc_type.
+    DATA lr_ref_doc_type  TYPE tt_ref_doc_type_range.
 
     rv_relevant = abap_false.
 
@@ -1200,7 +1224,7 @@ CLASS ZCL_ZIME001 IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " movement type และประเภทเอกสารอ้างอิงต้องอยู่ใน constant parameter
+    " movement type ต้องอยู่ใน constant parameter
     " ไม่เจอ parameter -> ไม่เข้าเงื่อนไข
     DATA(lo_param) = zcl_param=>create_instance( iv_company_code = ''
                                                  iv_module_id    = gc_param-module_id ).
@@ -1210,16 +1234,17 @@ CLASS ZCL_ZIME001 IMPLEMENTATION.
                                        iv_param_name = gc_param-movement_type
                                        iv_param_ext  = gc_param-ext_goods_receipt
                              IMPORTING et_range      = lr_movement_type ).
-
-        lo_param->get_range( EXPORTING iv_app_id     = gc_param-app_id
-                                       iv_param_name = gc_param-ref_doc_type
-                             IMPORTING et_range      = lr_ref_doc_type ).
       CATCH zcx_param.
         RETURN.
     ENDTRY.
 
+    " ประเภทเอกสารอ้างอิงต้องอยู่ใน constant parameter
+    " ไม่เจอ parameter ที่ต้องใช้ -> ไม่เข้าเงื่อนไข
+    lr_ref_doc_type = get_ref_doc_types( iv_with_production_order ).
+
     IF iv_movement_type NOT IN lr_movement_type
-    OR iv_ref_doc_type  NOT IN lr_ref_doc_type.
+    OR lr_ref_doc_type IS INITIAL
+    OR iv_ref_doc_type NOT IN lr_ref_doc_type.
       RETURN.
     ENDIF.
 
@@ -1231,6 +1256,45 @@ CLASS ZCL_ZIME001 IMPLEMENTATION.
       INTO @DATA(lv_batch_required).
 
     rv_relevant = xsdbool( lv_batch_required = abap_true ).
+
+  ENDMETHOD.
+
+
+  METHOD get_ref_doc_types.
+
+    DATA lr_ref_doc_type TYPE tt_ref_doc_type_range.
+
+    DATA(lo_param) = zcl_param=>create_instance( iv_company_code = ''
+                                                 iv_module_id    = gc_param-module_id ).
+
+    " get_range เติมต่อท้าย range ที่ส่งไป จึงต้อง clear ก่อนอ่านแต่ละ parameter
+    " อ่านไม่สำเร็จ -> ไม่รวม parameter นั้นใน range
+
+    " ประเภทเอกสารอ้างอิงของ purchase order
+    CLEAR lr_ref_doc_type.
+    TRY.
+        lo_param->get_range( EXPORTING iv_app_id     = gc_param-app_id
+                                       iv_param_name = gc_param-ref_doc_type_po
+                             IMPORTING et_range      = lr_ref_doc_type ).
+        APPEND LINES OF lr_ref_doc_type TO rt_ref_doc_type.
+      CATCH zcx_param.
+        CLEAR lr_ref_doc_type.
+    ENDTRY.
+
+    IF iv_with_production_order = abap_false.
+      RETURN.
+    ENDIF.
+
+    " ประเภทเอกสารอ้างอิงของ production order
+    CLEAR lr_ref_doc_type.
+    TRY.
+        lo_param->get_range( EXPORTING iv_app_id     = gc_param-app_id
+                                       iv_param_name = gc_param-ref_doc_type_pp
+                             IMPORTING et_range      = lr_ref_doc_type ).
+        APPEND LINES OF lr_ref_doc_type TO rt_ref_doc_type.
+      CATCH zcx_param.
+        CLEAR lr_ref_doc_type.
+    ENDTRY.
 
   ENDMETHOD.
 
@@ -1251,6 +1315,7 @@ CLASS ZCL_ZIME001 IMPLEMENTATION.
 
   ENDMETHOD.
 ENDCLASS.
+
 
 
 
