@@ -69,11 +69,11 @@
 | `PO_DOCTYPE` | | 4 | I | EQ | ZP23 | เหมือนข้างบน | ✅ |
 | ~~`PO_DOCTYPE_STO`~~ | | | E | EQ | ZP25 · NBF2 | เลิกใช้ตั้งแต่ R-18 (`a1a5234`) ลบได้หลังทดสอบผ่าน | 🗑️ |
 | `PRODUCTION_ORDER_TYPE` | | 1 | I | EQ | ZFG | CASE_A (เทียบ 3 ตัวแรก R-14) | ✅ |
-| `REF_DOC_TYPE_PO` | | 1 | I | EQ | F (ตามฟังก์ชันนอล) | CASE_B · CASE_C · validate MIGO / PGR (R-19) | ✅ |
-| `REF_DOC_TYPE_PP` | | 1 | I | EQ | B (ตามฟังก์ชันนอล) | CASE_B · CASE_C (R-19) | ✅ |
+| `REF_DOC_TYPE_PO` | | 1 | I | EQ | B (purchase order) | CASE_B · CASE_C · validate MIGO / PGR (R-19) | ✅ |
+| `REF_DOC_TYPE_PP` | | 1 | I | EQ | F (production order) | CASE_B · CASE_C (R-19) | ✅ |
 | ~~`REF_DOC_TYPE`~~ | | | I | EQ | B · F | เลิกใช้ตั้งแต่ R-19 (`1ad920a`) | 🗑️ |
 
-> ⚠️ ค่าตามที่ฟังก์ชันนอล maintain (2026-12-02) สลับกับหลักฐาน: MIGO อ้างอิง purchase order ส่ง `B` · อ้างอิง production order ส่ง `F` · ผู้ใช้สั่งใช้ตามฟังก์ชันนอลไปก่อน · แก้ได้ที่ param ไม่ต้องแก้ code
+> 2026-12-02 ฟังก์ชันนอลเคย maintain สลับ (PO = F · PP = B) ทำให้ MIGO GR อ้างอิง production order ถูก validate · แจ้งให้สลับเป็น PO = B · PP = F แล้ว (MIGO อ้างอิง purchase order ส่ง `B` · production order ส่ง `F`)
 | `SLOC_EWM` | | 1 | I | EQ | 1000 | validate VL31 (R-16) | ✅ |
 
 - code อ่านทุกแถวเป็น range · maintain แถวเพิ่มไม่ต้องแก้ code

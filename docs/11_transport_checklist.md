@@ -93,8 +93,8 @@ Custom Logic เรียก `ZCL_ZIME001` และ `ZCL_ZIME001` เรีย�
 | `PO_DOCTYPE` | | 3 | I | EQ | ZP13 |
 | `PO_DOCTYPE` | | 4 | I | EQ | ZP23 |
 | `PRODUCTION_ORDER_TYPE` | | 1 | I | EQ | ZFG |
-| `REF_DOC_TYPE_PO` | | 1 | I | EQ | F (ตามฟังก์ชันนอล · ดู `01_design.md`) |
-| `REF_DOC_TYPE_PP` | | 1 | I | EQ | B (ตามฟังก์ชันนอล · ดู `01_design.md`) |
+| `REF_DOC_TYPE_PO` | | 1 | I | EQ | B |
+| `REF_DOC_TYPE_PP` | | 1 | I | EQ | F |
 | `SLOC_EWM` | | 1 | I | EQ | 1000 |
 
 - ไม่มี parameter -> case / การเช็คนั้นไม่ทำงาน (ระบบทำงานแบบ standard โดยไม่มี error เตือน)
